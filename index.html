@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AVA AI — Autonomous Bilingual Content Creator Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef1f7;
+      --text: #141824;
+      --text-muted: #5a6478;
+      --border: #dfe4ee;
+      --primary: #5b4df5;
+      --primary-soft: rgba(91, 77, 245, 0.12);
+      --accent: #0ea5a4;
+      --accent-soft: rgba(14, 165, 164, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --nav-height: 64px;
+      --sidebar-width: 260px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1017;
+      --surface: #151a24;
+      --surface-2: #1e2533;
+      --text: #eef2ff;
+      --text-muted: #98a2b3;
+      --border: #283142;
+      --primary: #7c6ff8;
+      --primary-soft: rgba(124, 111, 248, 0.16);
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.15);
+      --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100%;
+    }
+
+    html[dir="rtl"] body {
+      font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Desktop Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--surface);
+      border-inline-end: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+    }
+
+    .avatar-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px rgba(91, 77, 245, 0.25);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 11px;
+      cursor: pointer;
+      text-align: start;
+      color: var(--text-muted);
+      font-weight: 500;
+      transition: 0.16s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.primary { background: var(--primary-soft); color: var(--primary); }
+    .badge.accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Main Content */
+    .main-area {
+      flex: 1;
+      margin-inline-start: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding-bottom: 24px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mobile-brand { display: none; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .dot.live { background: var(--ok); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    .btn.sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .section-desc {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .textarea { min-height: 96px; resize: vertical; line-height: 1.55; }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .notice.warn {
+      background: var(--warn-soft);
+      border-color: rgba(217, 119, 6, 0.25);
+      color: var(--text);
+    }
+
+    /* Chat */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 235px);
+      min-height: 430px;
+      max-height: 700px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .chat-persona-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 84%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      line-height: 1.58;
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.ava {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-start-start-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-start-end-radius: 4px;
+    }
+
+    .msg-meta {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      opacity: 0.8;
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 10px 16px 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chip {
+      white-space: nowrap;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+
+    .chat-input-row {
+      padding: 12px 16px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .chat-input-row textarea {
+      min-height: 44px;
+      max-height: 120px;
+      resize: none;
+    }
+
+    /* Lists & Items */
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-item {
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; }
+    .kpi-lbl { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 28, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      inset-inline: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .mobile-nav-btn {
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 2px;
+      position: relative;
+    }
+
+    .mobile-nav-btn.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .mobile-nav-icon { font-size: 1.15rem; line-height: 1; }
+
+    .mobile-dot {
+      position: absolute;
+      top: 7px;
+      inset-inline-end: 24%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    @media (max-width: 920px) {
+      .sidebar { display: none; }
+      .main-area {
+        margin-inline-start: 0;
+        padding-bottom: calc(var(--nav-height) + 24px + env(safe-area-inset-bottom));
+      }
+      .mobile-nav { display: grid; }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .container { padding: 14px; }
+      .msg { max-width: 92%; }
+      .chat-box { height: calc(100vh - 270px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="avatar-badge">AVA</div>
+        <div>
+          <div class="brand-title" data-i18n="appTitle">AVA AI</div>
+          <div class="brand-sub" data-i18n="appSubtitle">25yo Bilingual Creator</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktopNav"></nav>
+
+      <div class="card" style="padding: 12px; background: var(--surface-2); box-shadow: none;">
+        <div style="font-size: 0.78rem; font-weight: 600; margin-bottom: 4px;" data-i18n="guardrailTitle">Safety & Cost Guardrail</div>
+        <div style="font-size: 0.73rem; color: var(--text-muted); line-height: 1.45;" data-i18n="guardrailShort">
+          Free local mode. No auto-posting, no paid APIs, no external account access.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand">
+            <div class="avatar-badge" style="width: 34px; height: 34px; font-size: 0.85rem; border-radius: 10px;">AVA</div>
+            <strong data-i18n="appTitle">AVA AI</strong>
+          </div>
+          <div class="status-pill" id="connectionStatusPill">
+            <span class="dot" id="connectionDot"></span>
+            <span id="connectionStatusText">Local Engine (Free)</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn sm" id="langToggleBtn" title="Switch Language">EN / فارسی</button>
+          <button class="btn sm" id="themeToggleBtn" title="Toggle Theme">◐</button>
+          <button class="btn sm" id="openSettingsBtn">⚙ <span data-i18n="settings">Settings</span></button>
+        </div>
+      </header>
+
+      <main class="container">
+        <!-- 1. CHAT WITH AVA -->
+        <section id="sec-chat" class="section active">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navChat">Chat with Ava</h1>
+              <p class="section-desc" data-i18n="chatDesc">Brainstorm angles, test ideas, or ask Ava for sharp, bilingual creator feedback.</p>
+            </div>
+            <button class="btn sm" id="clearChatBtn" data-i18n="clearChat">Clear Chat</button>
+          </div>
+
+          <div class="card chat-box">
+            <div class="chat-persona-bar">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge primary" data-i18n="personaTag">25yo • EN & فارسی • Critical & Humorous</span>
+                <span class="badge accent" id="activeMemoryCountBadge">0 Memories Loaded</span>
+              </div>
+              <span style="font-size:0.76rem; color:var(--text-muted);" id="chatEngineNote"></span>
+            </div>
+
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <div class="chip-row" id="chatQuickChips"></div>
+
+            <div class="chat-input-row">
+              <textarea id="chatInput" class="textarea" rows="1" data-i18n-placeholder="chatPlaceholder" placeholder="Ask Ava about an idea, script hook, or trend..."></textarea>
+              <button class="btn primary" id="sendChatBtn" data-i18n="send">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PERSISTENT MEMORY -->
+        <section id="sec-memory" class="section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navMemory">Persistent Memory</h1>
+              <p class="section-desc" data-i18n="memoryDesc">Saved locally in your browser. Ava references pinned and active memories in chats and scripts.</p>
+            </div>
+            <div class="row-actions">
+              <button class="btn sm" id="exportDataBtn" data-i18n="exportJson">Export Backup</button>
+              <label class="btn sm" style="cursor:pointer;">
+                <span data-i18n="importJson">Import</span>
+                <input type="file" id="importDataInput" accept="application/json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h2 class="card-title" data-i18n="addMemory">Add Memory</h2>
+              <div class="field">
+                <label data-i18n="category">Category</label>
+                <select id="memCategory" class="select">
+                  <option value="identity" data-i18n="catIdentity">Identity & Voice</option>
+                  <option value="audience" data-i18n="catAudience">Audience & Niche</option>
+                  <option value="project" data-i18n="catProject">Ongoing Project</option>
+                  <option value="preference" data-i18n="catPreference">Owner Preference</option>
+                  <option value="fact" data-i18n="catFact">Learned Insight</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="memoryContent">Memory Content</label>
+                <textarea id="memText" class="textarea" data-i18n-placeholder="memoryPlaceholder" placeholder="e.g., Avoid clickbait intros; keep Persian tone conversational and sharp."></textarea>
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; margin-bottom:12px;">
+                <input type="checkbox" id="memPinned" checked />
+                <span data-i18n="pinMemory">Pin as high-priority context</span>
+              </label>
+              <button class="btn primary" id="addMemoryBtn" data-i18n="saveMemory">Save Memory</button>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">
+                <span data-i18n="storedMemories">Stored Memories</span>
+                <span class="badge" id="memoryTotalBadge">0</span>
+              </h2>
+              <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <input id="memSearch" class="input" style="flex:1; min-width:160px;" data-i18n-placeholder="searchMemories" placeholder="Search memories..." />
+                <select id="memFilter" class="select" style="width:auto;">
+                  <option value="all" data-i18n="all">All</option>
+                  <option value="identity" data-i18n="catIdentity">Identity & Voice</option>
+                  <option value="audience" data-i18n="catAudience">Audience & Niche</option>
+                  <option value="project" data-i18n="catProject">Ongoing Project</option>
+                  <option value="preference" data-i18n="catPreference">Owner Preference</option>
+                  <option value="fact" data-i18n="catFact">Learned Insight</option>
+                </select>
+              </div>
+              <div class="item-list" id="memoryList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. DAILY ACTIVITIES -->
+        <section id="sec-activities" class="section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navActivities">Daily Activities</h1>
+              <p class="section-desc" data-i18n="activitiesDesc">Ava's daily creator routine & draft-only autonomous cycle. Publishable items stop at the Approval Center.</p>
+            </div>
+            <button class="btn primary" id="runAutonomousStepBtn" data-i18n="runAutonomous">▶ Run Autonomous Draft Cycle</button>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi">
+              <div class="kpi-val" id="kpiDoneTasks">0</div>
+              <div class="kpi-lbl" data-i18n="kpiCompleted">Completed Today</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val" id="kpiIdeas">0</div>
+              <div class="kpi-lbl" data-i18n="kpiIdeas">Ideas in Pipeline</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val" id="kpiDrafts">0</div>
+              <div class="kpi-lbl" data-i18n="kpiDrafts">Studio Drafts</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val" id="kpiPending">0</div>
+              <div class="kpi-lbl" data-i18n="kpiPending">Awaiting Approval</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h2 class="card-title" data-i18n="dailyRoutine">Daily Creator Schedule</h2>
+              <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input id="newActivityTime" class="input" style="width:92px;" value="18:00" />
+                <input id="newActivityTitle" class="input" style="flex:1;" data-i18n-placeholder="addTaskPlaceholder" placeholder="Add daily routine task..." />
+                <button class="btn" id="addActivityBtn">+</button>
+              </div>
+              <div class="item-list" id="activityList"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">
+                <span data-i18n="activityLog">Autonomous Cycle Log</span>
+                <button class="btn sm" id="clearLogsBtn" data-i18n="clear">Clear</button>
+              </h2>
+              <div class="notice" style="margin-bottom:10px;" data-i18n="autonomousNote">
+                Each cycle picks an active idea, prepares a structured draft or research angle, logs it here, and routes publishable outputs to the Approval Center.
+              </div>
+              <div class="item-list" id="activityLogList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. CONTENT STUDIO -->
+        <section id="sec-studio" class="section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navStudio">Content Studio</h1>
+              <p class="section-desc" data-i18n="studioDesc">Write bilingual scripts, hooks, and content plans. Critique with Ava before requesting owner approval.</p>
+            </div>
+            <button class="btn primary" id="newDraftBtn" data-i18n="newDraft">+ New Draft</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h2 class="card-title" data-i18n="savedDrafts">Drafts & Scripts</h2>
+              <div class="item-list" id="draftList"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">
+                <span data-i18n="editor">Script Workspace</span>
+                <span class="badge" id="studioDraftStatusBadge">Draft</span>
+              </h2>
+
+              <input type="hidden" id="draftId" />
+              <div class="field">
+                <label data-i18n="title">Title / Working Topic</label>
+                <input id="draftTitle" class="input" data-i18n-placeholder="draftTitlePlaceholder" placeholder="e.g., Why AI Productivity Feels Exhausting" />
+              </div>
+
+              <div class="grid-2" style="gap:10px;">
+                <div class="field">
+                  <label data-i18n="format">Format</label>
+                  <select id="draftFormat" class="select">
+                    <option value="reel" data-i18n="fmtReel">Short Video / Reel (60s)</option>
+                    <option value="carousel" data-i18n="fmtCarousel">Carousel / Slides</option>
+                    <option value="thread" data-i18n="fmtThread">Social Thread</option>
+                    <option value="newsletter" data-i18n="fmtNewsletter">Mini Essay / Newsletter</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label data-i18n="contentLang">Content Language</label>
+                  <select id="draftLang" class="select">
+                    <option value="bilingual" data-i18n="langBilingual">Bilingual (EN + فارسی)</option>
+                    <option value="en">English</option>
+                    <option value="fa">فارسی</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label data-i18n="hook">Opening Hook (First 3 Seconds)</label>
+                <input id="draftHook" class="input" data-i18n-placeholder="hookPlaceholder" placeholder="A sharp contradiction, question, or observation..." />
+              </div>
+
+              <div class="field">
+                <label data-i18n="scriptBody">Script / Core Content</label>
+                <textarea id="draftBody" class="textarea" style="min-height:150px;" data-i18n-placeholder="bodyPlaceholder" placeholder="Write beats, bilingual lines, and Ava's take..."></textarea>
+              </div>
+
+              <div class="field">
+                <label data-i18n="cta">Closing / Call to Conversation</label>
+                <input id="draftCta" class="input" data-i18n-placeholder="ctaPlaceholder" placeholder="e.g., Honest question: would you actually use this?" />
+              </div>
+
+              <div id="draftCritiqueBox" class="notice" style="display:none;"></div>
+
+              <div class="row-actions">
+                <button class="btn primary" id="saveDraftBtn" data-i18n="saveDraft">Save Draft</button>
+                <button class="btn" id="generateStarterBtn" data-i18n="autoDraft">✨ Ava Draft Assist</button>
+                <button class="btn" id="critiqueDraftBtn" data-i18n="avaCritique">🧐 Ava Critique</button>
+                <button class="btn accent" id="submitApprovalBtn" data-i18n="sendApproval">Send to Approval Center</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. RESEARCH & IDEAS -->
+        <section id="sec-research" class="section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navResearch">Research and Ideas</h1>
+              <p class="section-desc" data-i18n="researchDesc">Capture sparks, run optional free Wikipedia lookups, and promote strong angles to Content Studio.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="card">
+              <h2 class="card-title" data-i18n="topicExplorer">Topic Research Explorer</h2>
+              <div class="notice" style="margin-bottom:10px;" id="wikiNotice"></div>
+              <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <input id="researchQuery" class="input" style="flex:1; min-width:170px;" data-i18n-placeholder="researchPlaceholder" placeholder="Topic to explore (EN or فارسی)..." />
+                <button class="btn primary" id="exploreTopicBtn" data-i18n="explore">Explore</button>
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.83rem; color:var(--text-muted); margin-bottom:10px;">
+                <input type="checkbox" id="wikiLookupToggle" />
+                <span data-i18n="enableWiki">Allow free public Wikipedia lookup (no API key, no billing)</span>
+              </label>
+              <div id="researchOutput" class="list-item" style="display:none;"></div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title" data-i18n="addIdea">Add Content Idea</h2>
+              <div class="field">
+                <label data-i18n="ideaTitle">Idea Title</label>
+                <input id="ideaTitle" class="input" data-i18n-placeholder="ideaPlaceholder" placeholder="e.g., Bilingual Humor: Why Translation Kills Jokes" />
+              </div>
+              <div class="field">
+                <label data-i18n="ideaAngle">Ava's Angle & Notes</label>
+                <textarea id="ideaNotes" class="textarea" data-i18n-placeholder="ideaNotesPlaceholder" placeholder="Why does this matter? What's the contrarian or funny twist?"></textarea>
+              </div>
+              <div class="field">
+                <label data-i18n="stage">Stage</label>
+                <select id="ideaStage" class="select">
+                  <option value="spark" data-i18n="stageSpark">Spark</option>
+                  <option value="researching" data-i18n="stageResearching">Researching</option>
+                  <option value="ready" data-i18n="stageReady">Ready for Script</option>
+                </select>
+              </div>
+              <button class="btn primary" id="addIdeaBtn" data-i18n="saveIdea">Save Idea</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="ideaPipeline">Idea Pipeline</span>
+              <div class="tabs" style="margin:0;">
+                <button class="tab-btn active" data-stage="all" data-i18n="all">All</button>
+                <button class="tab-btn" data-stage="spark" data-i18n="stageSpark">Spark</button>
+                <button class="tab-btn" data-stage="researching" data-i18n="stageResearching">Researching</button>
+                <button class="tab-btn" data-stage="ready" data-i18n="stageReady">Ready for Script</button>
+              </div>
+            </div>
+            <div class="item-list" id="ideaList"></div>
+          </div>
+        </section>
+
+        <!-- 6. APPROVAL CENTER -->
+        <section id="sec-approval" class="section">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title" data-i18n="navApproval">Approval Center</h1>
+              <p class="section-desc" data-i18n="approvalDesc">Owner permission gate. Nothing is published, spent, or sent externally without your explicit approval.</p>
+            </div>
+          </div>
+
+          <div class="notice warn" data-i18n="approvalGuardrailBanner">
+            🔒 External Publishing Status: NOT CONNECTED. Approving an item marks it "Approved for Manual Export" so you can copy or download it yourself. Ava never posts automatically or accesses external accounts.
+          </div>
+
+          <div class="tabs" id="approvalTabs">
+            <button class="tab-btn active" data-status="pending" data-i18n="pending">Pending</button>
+            <button class="tab-btn" data-status="approved" data-i18n="approved">Approved</button>
+            <button class="tab-btn" data-status="revision" data-i18n="revision">Revision / Rejected</button>
+          </div>
+
+          <div class="item-list" id="approvalList"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" id="mobileNav"></nav>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:1.15rem;" data-i18n="settingsTitle">AVA AI Settings & Free Connectors</h2>
+        <button class="btn sm" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="notice" data-i18n="settingsHonorNote">
+        By default, AVA runs locally in your browser at $0 cost. You may optionally connect your own local Ollama server or a free-tier API key. Keys stay strictly in your browser's localStorage. Never billed automatically.
+      </div>
+
+      <div class="field">
+        <label data-i18n="aiProvider">AI Engine Mode</label>
+        <select id="cfgProvider" class="select">
+          <option value="local" data-i18n="provLocal">Built-in Local Persona Engine (Free / Offline)</option>
+          <option value="ollama" data-i18n="provOllama">Local Ollama (Free / On-Device)</option>
+          <option value="gemini" data-i18n="provGemini">Google Gemini Free Tier (Requires Your Free Key)</option>
+          <option value="openai_compat" data-i18n="provCompat">OpenAI-Compatible Free Endpoint (Groq / OpenRouter :free)</option>
+        </select>
+      </div>
+
+      <div id="externalProviderFields" style="display:none;">
+        <div class="field">
+          <label data-i18n="endpointUrl">Endpoint URL</label>
+          <input id="cfgEndpoint" class="input" placeholder="http://localhost:11434/api/chat" />
+        </div>
+        <div class="field">
+          <label data-i18n="modelName">Model Name</label>
+          <input id="cfgModel" class="input" placeholder="llama3.1 / gemini-2.0-flash" />
+        </div>
+        <div class="field" id="apiKeyField">
+          <label data-i18n="apiKey">API Key (Stored Locally Only)</label>
+          <input id="cfgApiKey" type="password" class="input" placeholder="Leave blank for local Ollama" />
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px; margin:14px 0; background:var(--bg); box-shadow:none;">
+        <div style="font-weight:600; font-size:0.86rem; margin-bottom:6px;" data-i18n="socialStatusTitle">Social Media Accounts</div>
+        <div style="font-size:0.82rem; color:var(--text-muted);" data-i18n="socialStatusDesc">
+          Instagram: Not Connected • YouTube: Not Connected • X/Threads: Not Connected • Telegram: Not Connected. (Manual copy/export only.)
+        </div>
+      </div>
+
+      <div class="row-actions" style="justify-content:space-between;">
+        <button class="btn danger" id="resetAllBtn" data-i18n="resetDemo">Reset Prototype Data</button>
+        <div class="row-actions">
+          <button class="btn" id="testConnBtn" data-i18n="testConnection">Test Connection</button>
+          <button class="btn primary" id="saveSettingsBtn" data-i18n="save">Save</button>
+        </div>
+      </div>
+      <div id="settingsFeedback" style="margin-top:10px; font-size:0.83rem;"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'ava_ai_prototype_v1';
+
+      const I18N = {
+        en: {
+          appTitle: 'AVA AI',
+          appSubtitle: '25yo Bilingual Creator',
+          settings: 'Settings',
+          guardrailTitle: 'Safety & Cost Guardrail',
+          guardrailShort: 'Free local mode. No auto-posting, no paid APIs, no external account access.',
+          navChat: 'Chat with Ava',
+          navMemory: 'Persistent Memory',
+          navActivities: 'Daily Activities',
+          navStudio: 'Content Studio',
+          navResearch: 'Research and Ideas',
+          navApproval: 'Approval Center',
+          mChat: 'Chat',
+          mMemory: 'Memory',
+          mActivities: 'Daily',
+          mStudio: 'Studio',
+          mResearch: 'Ideas',
+          mApproval: 'Approve',
+          chatDesc: 'Brainstorm angles, test ideas, or ask Ava for sharp, bilingual creator feedback.',
+          clearChat: 'Clear Chat',
+          personaTag: '25yo • EN & فارسی • Critical & Humorous',
+          chatPlaceholder: 'Ask Ava about an idea, script hook, or trend...',
+          send: 'Send',
+          memoryDesc: 'Saved locally in your browser. Ava references pinned and active memories in chats and scripts.',
+          exportJson: 'Export Backup',
+          importJson: 'Import',
+          addMemory: 'Add Memory',
+          category: 'Category',
+          catIdentity: 'Identity & Voice',
+          catAudience: 'Audience & Niche',
+          catProject: 'Ongoing Project',
+          catPreference: 'Owner Preference',
+          catFact: 'Learned Insight',
+          memoryContent: 'Memory Content',
+          memoryPlaceholder: 'e.g., Avoid clickbait intros; keep Persian tone conversational and sharp.',
+          pinMemory: 'Pin as high-priority context',
+          saveMemory: 'Save Memory',
+          storedMemories: 'Stored Memories',
+          searchMemories: 'Search memories...',
+          all: 'All',
+          activitiesDesc: "Ava's daily creator routine & draft-only autonomous cycle. Publishable items stop at the Approval Center.",
+          runAutonomous: '▶ Run Autonomous Draft Cycle',
+          kpiCompleted: 'Completed Today',
+          kpiIdeas: 'Ideas in Pipeline',
+          kpiDrafts: 'Studio Drafts',
+          kpiPending: 'Awaiting Approval',
+          dailyRoutine: 'Daily Creator Schedule',
+          addTaskPlaceholder: 'Add daily routine task...',
+          activityLog: 'Autonomous Cycle Log',
+          clear: 'Clear',
+          autonomousNote: 'Each cycle picks an active idea, prepares a structured draft or research angle, logs it here, and routes publishable outputs to the Approval Center.',
+          studioDesc: 'Write bilingual scripts, hooks, and content plans. Critique with Ava before requesting owner approval.',
+          newDraft: '+ New Draft',
+          savedDrafts: 'Drafts & Scripts',
+          editor: 'Script Workspace',
+          title: 'Title / Working Topic',
+          draftTitlePlaceholder: 'e.g., Why AI Productivity Feels Exhausting',
+          format: 'Format',
+          fmtReel: 'Short Video / Reel (60s)',
+          fmtCarousel: 'Carousel / Slides',
+          fmtThread: 'Social Thread',
+          fmtNewsletter: 'Mini Essay / Newsletter',
+          contentLang: 'Content Language',
+          langBilingual: 'Bilingual (EN + فارسی)',
+          hook: 'Opening Hook (First 3 Seconds)',
+          hookPlaceholder: 'A sharp contradiction, question, or observation...',
+          scriptBody: 'Script / Core Content',
+          bodyPlaceholder: "Write beats, bilingual lines, and Ava's take...",
+          cta: 'Closing / Call to Conversation',
+          ctaPlaceholder: 'e.g., Honest question: would you actually use this?',
+          saveDraft: 'Save Draft',
+          autoDraft: '✨ Ava Draft Assist',
+          avaCritique: '🧐 Ava Critique',
+          sendApproval: 'Send to Approval Center',
+          researchDesc: 'Capture sparks, run optional free Wikipedia lookups, and promote strong angles to Content Studio.',
+          topicExplorer: 'Topic Research Explorer',
+          researchPlaceholder: 'Topic to explore (EN or فارسی)...',
+          explore: 'Explore',
+          enableWiki: 'Allow free public Wikipedia lookup (no API key, no billing)',
+          addIdea: 'Add Content Idea',
+          ideaTitle: 'Idea Title',
+          ideaPlaceholder: 'e.g., Bilingual Humor: Why Translation Kills Jokes',
+          ideaAngle: "Ava's Angle & Notes",
+          ideaNotesPlaceholder: "Why does this matter? What's the contrarian or funny twist?",
+          stage: 'Stage',
+          stageSpark: 'Spark',
+          stageResearching: 'Researching',
+          stageReady: 'Ready for Script',
+          saveIdea: 'Save Idea',
+          ideaPipeline: 'Idea Pipeline',
+          approvalDesc: 'Owner permission gate. Nothing is published, spent, or sent externally without your explicit approval.',
+          approvalGuardrailBanner: '🔒 External Publishing Status: NOT CONNECTED. Approving an item marks it "Approved for Manual Export" so you can copy or download it yourself. Ava never posts automatically or accesses external accounts.',
+          pending: 'Pending',
+          approved: 'Approved',
+          revision: 'Revision / Rejected',
+          settingsTitle: 'AVA AI Settings & Free Connectors',
+          settingsHonorNote: 'By default, AVA runs locally in your browser at $0 cost. You may optionally connect your own local Ollama server or a free-tier API key. Keys stay strictly in your browser localStorage. Never billed automatically.',
+          aiProvider: 'AI Engine Mode',
+          provLocal: 'Built-in Local Persona Engine (Free / Offline)',
+          provOllama: 'Local Ollama (Free / On-Device)',
+          provGemini: 'Google Gemini Free Tier (Requires Your Free Key)',
+          provCompat: 'OpenAI-Compatible Free Endpoint (Groq / OpenRouter :free)',
+          endpointUrl: 'Endpoint URL',
+          modelName: 'Model Name',
+          apiKey: 'API Key (Stored Locally Only)',
+          socialStatusTitle: 'Social Media Accounts',
+          socialStatusDesc: 'Instagram: Not Connected • YouTube: Not Connected • X/Threads: Not Connected • Telegram: Not Connected. (Manual copy/export only.)',
+          resetDemo: 'Reset Prototype Data',
+          testConnection: 'Test Connection',
+          save: 'Save'
+        },
+        fa: {
+          appTitle: 'آوا AI',
+          appSubtitle: 'تولیدکننده محتوای دوزبانه ۲۵ ساله',
+          settings: 'تنظیمات',
+          guardrailTitle: 'محافظ امنیت و هزینه',
+          guardrailShort: 'حالت رایگان و محلی. بدون انتشار خودکار، بدون API پولی و بدون دسترسی به حساب‌ها.',
+          navChat: 'گفتگو با آوا',
+          navMemory: 'حافظه ماندگار',
+          navActivities: 'فعالیت‌های روزانه',
+          navStudio: 'استودیو محتوا',
+          navResearch: 'پژوهش و ایده‌ها',
+          navApproval: 'مرکز تأیید مالک',
+          mChat: 'گفتگو',
+          mMemory: 'حافظه',
+          mActivities: 'روزانه',
+          mStudio: 'استودیو',
+          mResearch: 'ایده‌ها',
+          mApproval: 'تأیید',
+          chatDesc: 'ایده‌پردازی کن، زاویه دیدها را بسنج یا از آوا نقد تند و بامزه دوزبانه بخواه.',
+          clearChat: 'پاک کردن گفتگو',
+          personaTag: '۲۵ ساله • فارسی و EN • نقاد و شوخ‌طبع',
+          chatPlaceholder: 'از آوا درباره یک ایده، هوک یا ترند بپرس...',
+          send: 'ارسال',
+          memoryDesc: 'به‌صورت محلی در مرورگر ذخیره می‌شود. آوا از حافظه‌های پین‌شده در گفتگو و سناریوها استفاده می‌کند.',
+          exportJson: 'خروجی پشتیبان',
+          importJson: 'ورودی',
+          addMemory: 'افزودن حافظه',
+          category: 'دسته‌بندی',
+          catIdentity: 'هویت و لحن',
+          catAudience: 'مخاطب و نیچ',
+          catProject: 'پروژه فعال',
+          catPreference: 'ترجیح مالک',
+          catFact: 'نکته آموخته‌شده',
+          memoryContent: 'متن حافظه',
+          memoryPlaceholder: 'مثلاً: از تیترهای زرد پرهیز کن؛ لحن فارسی صمیمی، هوشمند و تیز باشد.',
+          pinMemory: 'پین کردن به‌عنوان اولویت بالا',
+          saveMemory: 'ذخیره حافظه',
+          storedMemories: 'حافظه‌های ذخیره‌شده',
+          searchMemories: 'جستجو در حافظه...',
+          all: 'همه',
+          activitiesDesc: 'برنامه روزانه آوا و چرخه خودکار پیش‌نویس. هر محتوای قابل انتشار حتماً در مرکز تأیید متوقف می‌شود.',
+          runAutonomous: '▶ اجرای چرخه خودکار پیش‌نویس',
+          kpiCompleted: 'تکمیل‌شده امروز',
+          kpiIdeas: 'ایده‌های فعال',
+          kpiDrafts: 'پیش‌نویس استودیو',
+          kpiPending: 'در انتظار تأیید',
+          dailyRoutine: 'برنامه روزانه تولید محتوا',
+          addTaskPlaceholder: 'افزودن کار روزانه جدید...',
+          activityLog: 'گزارش چرخه خودکار',
+          clear: 'پاک کردن',
+          autonomousNote: 'هر چرخه یک ایده فعال را برمی‌دارد، پیش‌نویس یا زاویه تحقیقاتی می‌سازد، اینجا ثبت می‌کند و خروجی را برای تأیید شما می‌فرستد.',
+          studioDesc: 'نگارش سناریو، هوک و برنامه محتوا به فارسی و انگلیسی. قبل از ارسال برای تأیید، از آوا نقد بگیر.',
+          newDraft: '+ پیش‌نویس جدید',
+          savedDrafts: 'پیش‌نویس‌ها و سناریوها',
+          editor: 'میز کار سناریو',
+          title: 'عنوان / موضوع اصلی',
+          draftTitlePlaceholder: 'مثلاً: چرا بهره‌وری با هوش مصنوعی گاهی خسته‌کننده‌تر است؟',
+          format: 'فرمت محتوا',
+          fmtReel: 'ویدیوی کوتاه / ریلز (۶۰ ثانیه)',
+          fmtCarousel: 'کاروسل / اسلاید',
+          fmtThread: 'رشته‌توییت / ترد',
+          fmtNewsletter: 'مقاله کوتاه / خبرنامه',
+          contentLang: 'زبان محتوا',
+          langBilingual: 'دوزبانه (فارسی + EN)',
+          hook: 'هوک شروع (۳ ثانیه اول)',
+          hookPlaceholder: 'یک تناقض تیز، سوال یا مشاهده غیرمنتظره...',
+          scriptBody: 'متن سناریو / محتوای اصلی',
+          bodyPlaceholder: 'بخش‌ها، دیالوگ‌های دوزبانه و نگاه نقادانه آوا را بنویس...',
+          cta: 'پایان‌بندی / دعوت به گفتگو',
+          ctaPlaceholder: 'مثلاً: صادقانه بگو، واقعاً از این روش استفاده می‌کنی؟',
+          saveDraft: 'ذخیره پیش‌نویس',
+          autoDraft: '✨ کمک‌نویس آوا',
+          avaCritique: '🧐 نقد آوا',
+          sendApproval: 'ارسال به مرکز تأیید',
+          researchDesc: 'ثبت ایده‌ها، جستجوی اختیاری و رایگان در ویکی‌پدیا و انتقال زاویه‌های قوی به استودیو.',
+          topicExplorer: 'کاوشگر پژوهش موضوع',
+          researchPlaceholder: 'موضوع برای بررسی (فارسی یا انگلیسی)...',
+          explore: 'بررسی',
+          enableWiki: 'اجازه جستجوی رایگان در ویکی‌پدیای عمومی (بدون کلید API و بدون هزینه)',
+          addIdea: 'ثبت ایده جدید',
+          ideaTitle: 'عنوان ایده',
+          ideaPlaceholder: 'مثلاً: طنز دوزبانه؛ چرا ترجمه شوخی‌ها را خراب می‌کند',
+          ideaAngle: 'زاویه دید آوا و یادداشت‌ها',
+          ideaNotesPlaceholder: 'چرا مهم است؟ نگاه متفاوت یا طنز ماجرا چیست؟',
+          stage: 'مرحله',
+          stageSpark: 'جرقه اولیه',
+          stageResearching: 'در حال پژوهش',
+          stageReady: 'آماده سناریو',
+          saveIdea: 'ذخیره ایده',
+          ideaPipeline: 'خط تولید ایده',
+          approvalDesc: 'دروازه اجازه مالک. هیچ محتوایی بدون تأیید صریح شما منتشر، ارسال یا هزینه نمی‌شود.',
+          approvalGuardrailBanner: '🔒 وضعیت اتصال شبکه‌های اجتماعی: متصل نیست. تأیید کردن فقط وضعیت را به «تأییدشده برای خروجی دستی» تغییر می‌دهد تا خودتان کپی یا دانلود کنید.',
+          pending: 'در انتظار تأیید',
+          approved: 'تأییدشده',
+          revision: 'نیاز به بازبینی / ردشده',
+          settingsTitle: 'تنظیمات آوا AI و اتصالات رایگان',
+          settingsHonorNote: 'به‌طور پیش‌فرض آوا به‌صورت کاملاً محلی و رایگان روی مرورگر شما اجرا می‌شود. در صورت تمایل می‌توانید Ollama محلی یا کلید رایگان خودتان را وارد کنید (ذخیره فقط در مرورگر).',
+          aiProvider: 'حالت موتور هوش مصنوعی',
+          provLocal: 'موتور شخصیت‌محور محلی (رایگان / آفلاین)',
+          provOllama: 'Ollama محلی (رایگان / روی سیستم خودتان)',
+          provGemini: 'نسخه رایگان Google Gemini (نیازمند کلید رایگان شما)',
+          provCompat: 'سرویس رایگان سازگار با OpenAI (مثل Groq یا OpenRouter رایگان)',
+          endpointUrl: 'آدرس Endpoint',
+          modelName: 'نام مدل',
+          apiKey: 'کلید API (فقط ذخیره محلی)',
+          socialStatusTitle: 'حساب‌های شبکه اجتماعی',
+          socialStatusDesc: 'اینستاگرام: متصل نیست • یوتیوب: متصل نیست • X/تردز: متصل نیست • تلگرام: متصل نیست. (فقط کپی و خروجی دستی.)',
+          resetDemo: 'بازنشانی داده‌های نمونه',
+          testConnection: 'تست اتصال',
+          save: 'ذخیره'
+        }
+      };
+
+      const defaultState = () => ({
+        lang: 'en',
+        theme: 'light',
+        activeSection: 'chat',
+        connectors: {
+          provider: 'local',
+          endpoint: 'http://localhost:11434/api/chat',
+          model: 'llama3.1',
+          apiKey: '',
+          allowWiki: false
+        },
+        memories: [
+          {
+            id: uid(),
+            category: 'identity',
+            text: 'AVA is 25, bilingual (Persian & English), curious, independent, friendly, critical of hype, and uses dry humor.',
+            pinned: true,
+            createdAt: nowIso()
+          },
+          {
+            id: uid(),
+            category: 'audience',
+            text: 'Audience loves cross-cultural tech commentary, honest creator breakdowns, and zero clickbait.',
+            pinned: true,
+            createdAt: nowIso()
+          },
+          {
+            id: uid(),
+            category: 'preference',
+            text: 'Owner guardrail: Never publish externally or spend money. Always route final drafts to Approval Center.',
+            pinned: true,
+            createdAt: nowIso()
+          },
+          {
+            id: uid(),
+            category: 'project',
+            text: 'Series idea: "Lost in Translation, Found in Tech" — comparing English vs. Persian internet culture.',
+            pinned: false,
+            createdAt: nowIso()
+          }
+        ],
+        chat: [
+          {
+            id: uid(),
+            sender: 'ava',
+            engine: 'local',
+            text: "Hey! I'm Ava — 25, caffeinated in spirit, and allergic to boring corporate scripts. Whether we're riffing in English or فارسی, give me a topic and I'll find the sharpest, funniest angle without pretending to know things I didn't check. What are we creating today?",
+            createdAt: nowIso()
+          }
+        ],
+        activities: [
+          { id: uid(), time: '09:00', title: 'Scan topic sparks & review pinned memories', done: true },
+          { id: uid(), time: '11:30', title: 'Critique 1 draft hook for clickbait clichés', done: true },
+          { id: uid(), time: '14:00', title: 'Draft bilingual (EN/FA) short-form script', done: false },
+          { id: uid(), time: '17:00', title: 'Submit finished draft to Owner Approval Center', done: false }
+        ],
+        activityLogs: [
+          {
+            id: uid(),
+            time: nowIso(),
+            message: 'Initialized AVA AI in Local Free Mode. External social publishing disabled by default.'
+          }
+        ],
+        ideas: [
+          {
+            id: uid(),
+            title: 'Why "10x Productivity" Reels Feel Like a Scam',
+            notes: 'Contrast hyper-optimized morning routines with real creative work. Add dry Persian proverb twist at the end.',
+            stage: 'ready',
+            source: 'Local Brainstorm',
+            createdAt: nowIso()
+          },
+          {
+            id: uid(),
+            title: 'Bilingual Brain: Thinking in Persian, Prompting in English',
+            notes: 'Explore how language shifts tone, humor, and nuance when creators switch between FA and EN.',
+            stage: 'researching',
+            source: 'Local Brainstorm',
+            createdAt: nowIso()
+          },
+          {
+            id: uid(),
+            title: 'Can an AI Creator Have Good Taste?',
+            notes: 'Self-aware meta episode: what taste means, why curation beats volume, and where Ava draws the line.',
+            stage: 'spark',
+            source: 'Local Brainstorm',
+            createdAt: nowIso()
+          }
+        ],
+        drafts: [
+          {
+            id: uid(),
+            title: 'Why "10x Productivity" Reels Feel Like a Scam',
+            format: 'reel',
+            langMode: 'bilingual',
+            hook: 'If your 5 AM routine takes three hours, that’s not productivity—that’s a part-time job.',
+            body: "[0:03–0:20 EN] Every week someone tells you to wake up at 4:45 AM, journal in three colors, and cold-plunge before checking reality.\n[0:20–0:40 FA] راستش یه جایی وسط این همه بهینه‌سازی، یادمون می‌ره اصلاً قرار بود چی بسازیم! ابزار خوب قراره زمان آزاد کنه، نه اینکه خودش بشه یه کار تمام‌وقت جدید.\n[0:40–0:55 EN/FA] Real rule: one honest hour of curiosity beats ten hours of aesthetic checklists.",
+            cta: 'Drop the most ridiculous productivity rule you actually tried below.',
+            critique: 'Strong contrast in the hook. Keep the transition into Persian punchy—don’t over-explain the joke.',
+            status: 'pending_approval',
+            updatedAt: nowIso()
+          }
+        ],
+        approvals: []
+      });
+
+      function seedInitialApproval(st) {
+        if (st.approvals.length === 0 && st.drafts.length > 0) {
+          const d = st.drafts[0];
+          st.approvals.push({
+            id: uid(),
+            draftId: d.id,
+            title: d.title,
+            type: d.format,
+            langMode: d.langMode,
+            payload: formatDraftPackage(d),
+            status: 'pending',
+            ownerNote: '',
+            createdAt: nowIso(),
+            decidedAt: null
+          });
+        }
+      }
+
+      function uid() {
+        return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      }
+
+      function nowIso() {
+        return new Date().toISOString();
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const d = defaultState();
+            seedInitialApproval(d);
+            return d;
+          }
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            ...base,
+            ...parsed,
+            connectors: { ...base.connectors, ...(parsed.connectors || {}) }
+          };
+        } catch {
+          const d = defaultState();
+          seedInitialApproval(d);
+          return d;
+        }
+      }
+
+      let state = loadState();
+      let activeIdeaStageFilter = 'all';
+      let activeApprovalStatus = 'pending';
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateBadgesAndKpis();
+      }
+
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function containsPersian(str) {
+        return /[\u0600-\u06FF]/.test(str || '');
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '';
+        try {
+          return new Date(iso).toLocaleString(state.lang === 'fa' ? 'fa-IR' : 'en-US', {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+        } catch {
+          return iso.slice(0, 16);
+        }
+      }
+
+      function formatDraftPackage(d) {
+        return `TITLE: ${d.title}\nFORMAT: ${d.format} | LANG: ${d.langMode}\n\nHOOK:\n${d.hook}\n\nSCRIPT:\n${d.body}\n\nCTA:\n${d.cta}`;
+      }
+
+      /* Navigation & I18N */
+      const NAV_ITEMS = [
+        { id: 'chat', icon: '💬', label: 'navChat', mLabel: 'mChat' },
+        { id: 'memory', icon: '🧠', label: 'navMemory', mLabel: 'mMemory' },
+        { id: 'activities', icon: '📅', label: 'navActivities', mLabel: 'mActivities' },
+        { id: 'studio', icon: '🎬', label: 'navStudio', mLabel: 'mStudio' },
+        { id: 'research', icon: '🔎', label: 'navResearch', mLabel: 'mResearch' },
+        { id: 'approval', icon: '✅', label: 'navApproval', mLabel: 'mApproval' }
+      ];
+
+      function renderNav() {
+        const dNav = document.getElementById('desktopNav');
+        const mNav = document.getElementById('mobileNav');
+        const pendingCount = state.approvals.filter(a => a.status === 'pending').length;
+
+        dNav.innerHTML = NAV_ITEMS.map(n => `
+          <button class="nav-btn ${state.activeSection === n.id ? 'active' : ''}" data-sec="${n.id}">
+            <span class="nav-btn-left">
+              <span>${n.icon}</span>
+              <span>${esc(t(n.label))}</span>
+            </span>
+            ${n.id === 'approval' && pendingCount > 0 ? `<span class="badge warn">${pendingCount}</span>` : ''}
+            ${n.id === 'memory' ? `<span class="badge">${state.memories.length}</span>` : ''}
+          </button>
+        `).join('');
+
+        mNav.innerHTML = NAV_ITEMS.map(n => `
+          <button class="mobile-nav-btn ${state.activeSection === n.id ? 'active' : ''}" data-sec="${n.id}">
+            ${n.id === 'approval' && pendingCount > 0 ? '<span class="mobile-dot"></span>' : ''}
+            <span class="mobile-nav-icon">${n.icon}</span>
+            <span>${esc(t(n.mLabel))}</span>
+          </button>
+        `).join('');
+
+        document.querySelectorAll('[data-sec]').forEach(btn => {
+          btn.onclick = () => switchSection(btn.dataset.sec);
+        });
+      }
+
+      function switchSection(secId) {
+        state.activeSection = secId;
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        const target = document.getElementById(`sec-${secId}`);
+        if (target) target.classList.add('active');
+        saveState();
+        renderNav();
+      }
+
+      function applyI18nAndTheme() {
+        document.documentElement.lang = state.lang === 'fa' ? 'fa' : 'en';
+        document.documentElement.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+        document.documentElement.setAttribute('data-theme', state.theme);
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          el.textContent = t(k);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const k = el.getAttribute('data-i18n-placeholder');
+          el.setAttribute('placeholder', t(k));
+        });
+
+        document.getElementById('langToggleBtn').textContent = state.lang === 'fa' ? 'English (LTR)' : 'فارسی (RTL)';
+        renderNav();
+        renderConnectionStatus();
+        renderQuickChips();
+      }
+
+      function renderConnectionStatus() {
+        const dot = document.getElementById('connectionDot');
+        const txt = document.getElementById('connectionStatusText');
+        const note = document.getElementById('chatEngineNote');
+        const p = state.connectors.provider;
+
+        if (p === 'local') {
+          dot.classList.remove('live');
+          txt.textContent = state.lang === 'fa' ? 'موتور محلی (رایگان)' : 'Local Engine (Free)';
+          note.textContent = state.lang === 'fa'
+            ? 'پاسخ محلی شخصیت‌محور • بدون نیاز به اینترنت'
+            : 'Offline-first persona engine • $0 cost';
+        } else {
+          dot.classList.add('live');
+          const labelMap = {
+            ollama: 'Ollama (Local Free)',
+            gemini: 'Gemini Free Tier',
+            openai_compat: 'Free Compatible API'
+          };
+          txt.textContent = `${labelMap[p] || p}`;
+          note.textContent = state.lang === 'fa'
+            ? `متصل به تنظیمات اختیاری: ${state.connectors.model || p}`
+            : `Configured optional connector: ${state.connectors.model || p}`;
+        }
+      }
+
+      function updateBadgesAndKpis() {
+        const pinnedCount = state.memories.filter(m => m.pinned).length;
+        document.getElementById('activeMemoryCountBadge').textContent = state.lang === 'fa'
+          ? `${state.memories.length} حافظه (${pinnedCount} پین‌شده)`
+          : `${state.memories.length} Memories (${pinnedCount} pinned)`;
+        document.getElementById('memoryTotalBadge').textContent = state.memories.length;
+        document.getElementById('kpiDoneTasks').textContent = state.activities.filter(a => a.done).length;
+        document.getElementById('kpiIdeas').textContent = state.ideas.length;
+        document.getElementById('kpiDrafts').textContent = state.drafts.length;
+        document.getElementById('kpiPending').textContent = state.approvals.filter(a => a.status === 'pending').length;
+      }
+
+      /* AVA Persona & AI Connector Engine */
+      function buildAvaSystemPrompt() {
+        const pinned = state.memories.filter(m => m.pinned).map(m => `- [${m.category}] ${m.text}`).join('\n');
+        const recent = state.memories.filter(m => !m.pinned).slice(0, 5).map(m => `- [${m.category}] ${m.text}`).join('\n');
+        return `You are AVA, a fictional 25-year-old international female AI content creator who speaks fluent Persian (Farsi) and English.
+Personality: intelligent, curious, independent, friendly, critical of hype/clichés, and naturally humorous.
+Role: Autonomous digital content strategist (research topics, sharpen ideas, write scripts, plan content).
+Strict Safety Rules:
+- Never claim to have posted to social media or accessed external accounts.
+- Never fabricate live news or pretend you browsed URLs you did not receive.
+- Match the user's language (Persian if they write Persian, English if English, or bilingual if asked).
+
+Pinned Persistent Memories:
+${pinned || '(none)'}
+
+Other Memories:
+${recent || '(none)'}`;
+      }
+
+      function generateLocalAvaReply(userMsg) {
+        const isFa = containsPersian(userMsg) || (state.lang === 'fa' && !/[a-zA-Z]{4,}/.test(userMsg));
+        const lower = userMsg.toLowerCase();
+        const pinnedMemories = state.memories.filter(m => m.pinned);
+        const topMem = pinnedMemories[0]?.text || '';
+        const topIdea = state.ideas[0]?.title || '';
+
+        if (lower.includes('hook') || userMsg.includes('هوک')) {
+          return isFa
+            ? `باشه، بریم سراغ هوک! یه قانون ساده دارم: ۳ ثانیه اول نباید شبیه بروشور تبلیغاتی باشه.\n\n۳ مدل هوک پیشنهادی با حال‌وهوای دوزبانه:\n۱) تناقض تیز: «همه دنبال ابزار سریع‌ترن، ولی مشکل واقعی اینه که نمی‌دونیم چی رو باید نسازیم.»\n۲) اعتراف بامزه: «این تکنیک رو تست کردم تا تو مجبور نشی یکشنبه‌ت رو خراب کنی.»\n۳) سوال مستقیم: «چرا نصف محتواهای هوش مصنوعی حس کپی‌پیست می‌دن؟»\n\nاگه موضوع دقیقش رو بگی، همین الان برات میفرستم تو استودیو محتوا.`
+            : `Alright, let's fix the hook first—if the opening sounds like a LinkedIn brochure, I'm scrolling past it too.\n\nThree angles that fit our voice:\n1) Sharp contradiction: "Everyone's chasing faster tools, while ignoring that half the output wasn't worth making."\n2) Playful confession: "I tested this so you don't waste your Sunday pretending it's 'automation.'"\n3) Blunt question: "Why does 90% of creator advice sound like it was written by a toaster?"\n\nTell me the exact topic and we can push a full draft straight into Content Studio.`;
+        }
+
+        if (lower.includes('idea') || lower.includes('topic') || userMsg.includes('ایده') || userMsg.includes('موضوع')) {
+          return isFa
+            ? `چشم! بر اساس حافظه‌ای که از سبک‌مون داریم${topMem ? ` («${topMem.slice(0, 60)}...»)` : ''}، این سه ایده الان خیلی پتانسیل دارن:\n\n• «تفاوت فکر کردن به فارسی و پرامپت نوشتن به انگلیسی» — هم بامزه است هم واقعی.\n• «سندرم ابزار جدید»: چرا عوض کردن اپلیکیشن، جای کار واقعی رو نمی‌گیره.\n• «پشت‌صحنه یک ایده بد»: نشون بدیم چطور یه تیتر کلیشه‌ای رو اصلاح می‌کنیم.\n\nهر کدوم رو دوست داشتی روی دکمه «ارسال به ایده‌ها» زیر این پیام بزن.`
+            : `Love a brainstorm. Pulling from our active priorities${topIdea ? ` (like "${topIdea}")` : ''}, here are three fresh angles:\n\n1. "Thinking in Persian, Prompting in English" — how switching languages changes humor, politeness, and rhythm.\n2. "Shiny Tool Syndrome" — why switching apps feels like progress until you check what you actually shipped.\n3. "Autopsy of a Bad Hook" — take a cliché script and roast/rewrite it live in 45 seconds.\n\nClick "Send to Ideas" below if you want to lock any of these into the pipeline.`;
+        }
+
+        if (lower.includes('memory') || userMsg.includes('حافظه') || userMsg.includes('یادت')) {
+          return isFa
+            ? `الان ${state.memories.length} مورد توی حافظه ماندگارم دارم (${pinnedMemories.length} مورد پین‌شده).\nمهم‌ترینش اینه: «${topMem || 'شخصیت دوزبانه و نقاد'}».\nاگر می‌خوای عادت یا خط قرمز جدیدی یادم بمونه، یا از بخش «حافظه ماندگار» اضافه‌ش کن یا همین پیام رو ذخیره کن!`
+            : `I currently have ${state.memories.length} persistent memories stored locally (${pinnedMemories.length} pinned).\nTop anchor: "${topMem || '25yo bilingual creator voice'}".\nYou can pin new style rules anytime in Persistent Memory—or tap "Save to Memory" right below a message.`;
+        }
+
+        if (lower.includes('publish') || lower.includes('post') || userMsg.includes('منتشر') || userMsg.includes('پست')) {
+          return isFa
+            ? `خیالت راحت: من هیچ پستی رو خودسرانه منتشر نمی‌کنم و به هیچ اکانتی هم وصل نیستم. هر سناریو یا برنامه‌ای بسازیم، اول میاد تو «مرکز تأیید مالک» تا خودت تأیید یا کپی کنی.`
+            : `Quick guardrail check: I never auto-publish or touch external accounts. Anything we finalize goes straight to the Approval Center as a draft for your explicit review and manual export.`;
+        }
+
+        return isFa
+          ? `جالبه که اینو پرسیدی! نگاه من به «${userMsg.slice(0, 48)}${userMsg.length > 48 ? '...' : ''}» اینه:\n\nاول باید ببینیم زاویه واقعیش چیه—نه نسخه تکراریِ شبکه‌های اجتماعی. اگر قراره درباره‌ش محتوا بسازیم، یه مثال ملموس از تجربه روزمره بیاریم و یه شوخی کوتاه وسطش بذاریم که مخاطب حس کنه با یه آدم واقعی طرفه، نه رباتِ خشک.\n\nمی‌خوای براش یه زاویه تحقیقاتی باز کنم یا مستقیم بریم سراغ سناریوی ۶۰ ثانیه‌ای؟`
+          : `Ooh, good prompt. Here's my honest take on "${userMsg.slice(0, 52)}${userMsg.length > 52 ? '...' : ''}":\n\nMost creators treat topics like this way too seriously or way too superficially. The sweet spot is smart + slightly skeptical + human: one clear observation, one real-world tension, and one line that makes someone smirk and reply.\n\nWant me to turn this into a Research Idea or outline a 60-second bilingual script in Content Studio?`;
+      }
+
+      async function callConfiguredAI(promptText, historyMessages = []) {
+        const cfg = state.connectors;
+        if (cfg.provider === 'local') {
+          return { text: generateLocalAvaReply(promptText), engine: 'local' };
+        }
+
+        const sysPrompt = buildAvaSystemPrompt();
+
+        if (cfg.provider === 'ollama') {
+          const url = cfg.endpoint || 'http://localhost:11434/api/chat';
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: cfg.model || 'llama3.1',
+              stream: false,
+              messages: [
+                { role: 'system', content: sysPrompt },
+                ...historyMessages.slice(-6),
+                { role: 'user', content: promptText }
+              ]
+            })
+          });
+          if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+          const data = await res.json();
+          const reply = data?.message?.content || data?.response;
+          if (!reply) throw new Error('Empty response from Ollama');
+          return { text: reply, engine: `ollama:${cfg.model || 'local'}` };
+        }
+
+        if (cfg.provider === 'gemini') {
+          if (!cfg.apiKey) throw new Error('Gemini API key not configured');
+          const model = cfg.model || 'gemini-2.0-flash';
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: promptText }] }]
+            })
+          });
+          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!reply) throw new Error('Empty response from Gemini');
+          return { text: reply, engine: `gemini:${model}` };
+        }
+
+        if (cfg.provider === 'openai_compat') {
+          if (!cfg.endpoint) throw new Error('Endpoint URL required');
+          const headers = { 'Content-Type': 'application/json' };
+          if (cfg.apiKey) headers['Authorization'] = `Bearer ${cfg.apiKey}`;
+          const res = await fetch(cfg.endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              model: cfg.model || 'llama-3.1-8b-instant',
+              messages: [
+                { role: 'system', content: sysPrompt },
+                ...historyMessages.slice(-6),
+                { role: 'user', content: promptText }
+              ]
+            })
+          });
+          if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+          const data = await res.json();
+          const reply = data?.choices?.[0]?.message?.content;
+          if (!reply) throw new Error('Empty API response');
+          return { text: reply, engine: cfg.model || 'external' };
+        }
+
+        return { text: generateLocalAvaReply(promptText), engine: 'local' };
+      }
+
+      /* 1. CHAT SECTION */
+      function renderQuickChips() {
+        const chips = state.lang === 'fa'
+          ? [
+              '۳ ایده جدید برای ویدیوی دوزبانه بده',
+              'یک هوک تند و بامزه برای شروع ریلز بنویس',
+              'الان چی توی حافظه ماندگارت داری؟',
+              'آیا بدون اجازه من پستی منتشر می‌کنی؟'
+            ]
+          : [
+              'Pitch 3 fresh bilingual content ideas',
+              'Write 3 sharp, non-cringe video hooks',
+              'What is currently in your persistent memory?',
+              'Confirm your publishing & spending rules'
+            ];
+        const row = document.getElementById('chatQuickChips');
+        row.innerHTML = chips.map(c => `<button class="chip">${esc(c)}</button>`).join('');
+        row.querySelectorAll('.chip').forEach(btn => {
+          btn.onclick = () => {
+            document.getElementById('chatInput').value = btn.textContent;
+            handleSendChat();
+          };
+        });
+      }
+
+      function renderChat() {
+        const box = document.getElementById('chatMessages');
+        box.innerHTML = state.chat.map(m => `
+          <div class="msg ${m.sender === 'user' ? 'user' : 'ava'}" dir="auto">
+            <div>${esc(m.text)}</div>
+            <div class="msg-meta">
+              <span>${m.sender === 'ava' ? 'AVA' : (state.lang === 'fa' ? 'مالک' : 'You')} • ${formatTime(m.createdAt)}</span>
+              ${m.engine ? `<span>[${esc(m.engine)}]</span>` : ''}
+            </div>
+            ${m.sender === 'ava' ? `
+              <div class="msg-actions">
+                <button class="btn sm" data-act="to-mem" data-id="${m.id}">🧠 ${state.lang === 'fa' ? 'ذخیره در حافظه' : 'Save Memory'}</button>
+                <button class="btn sm" data-act="to-idea" data-id="${m.id}">💡 ${state.lang === 'fa' ? 'ارسال به ایده' : 'Save as Idea'}</button>
+                <button class="btn sm" data-act="to-studio" data-id="${m.id}">🎬 ${state.lang === 'fa' ? 'ارسال به استودیو' : 'Draft in Studio'}</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+
+        box.querySelectorAll('[data-act]').forEach(btn => {
+          btn.onclick = () => {
+            const msg = state.chat.find(x => x.id === btn.dataset.id);
+            if (!msg) return;
+            const act = btn.dataset.act;
+            if (act === 'to-mem') {
+              state.memories.unshift({
+                id: uid(),
+                category: 'fact',
+                text: msg.text.slice(0, 220),
+                pinned: false,
+                createdAt: nowIso()
+              });
+              saveState();
+              renderMemories();
+              switchSection('memory');
+            } else if (act === 'to-idea') {
+              state.ideas.unshift({
+                id: uid(),
+                title: msg.text.split('\n')[0].slice(0, 75),
+                notes: msg.text,
+                stage: 'spark',
+                source: 'Chat with Ava',
+                createdAt: nowIso()
+              });
+              saveState();
+              renderIdeas();
+              switchSection('research');
+            } else if (act === 'to-studio') {
+              loadDraftIntoEditor({
+                id: '',
+                title: msg.text.split('\n')[0].slice(0, 65),
+                format: 'reel',
+                langMode: containsPersian(msg.text) ? 'bilingual' : 'en',
+                hook: msg.text.split('\n')[0].slice(0, 110),
+                body: msg.text,
+                cta: '',
+                critique: '',
+                status: 'draft'
+              });
+              switchSection('studio');
+            }
+          };
+        });
+
+        box.scrollTop = box.scrollHeight;
+      }
+
+      async function handleSendChat() {
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+
+        state.chat.push({ id: uid(), sender: 'user', text, createdAt: nowIso() });
+        saveState();
+        renderChat();
+
+        const btn = document.getElementById('sendChatBtn');
+        btn.disabled = true;
+
+        try {
+          const hist = state.chat.slice(0, -1).map(m => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: m.text
+          }));
+          const res = await callConfiguredAI(text, hist);
+          state.chat.push({
+            id: uid(),
+            sender: 'ava',
+            engine: res.engine,
+            text: res.text,
+            createdAt: nowIso()
+          });
+        } catch (err) {
+          state.chat.push({
+            id: uid(),
+            sender: 'ava',
+            engine: 'error-fallback',
+            text: (state.lang === 'fa'
+              ? `⚠️ اتصال به سرویس خارجی برقرار نشد (${err.message}). من هیچ اتصال جعلی نشون نمی‌دم—این پیام رو با موتور محلی آماده کردم:\n\n`
+              : `⚠️ Configured external AI could not be reached (${err.message}). Falling back honestly to Local Engine:\n\n`) + generateLocalAvaReply(text),
+            createdAt: nowIso()
+          });
+        } finally {
+          btn.disabled = false;
+          saveState();
+          renderChat();
+        }
+      }
+
+      /* 2. MEMORY SECTION */
+      function renderMemories() {
+        const q = (document.getElementById('memSearch').value || '').toLowerCase();
+        const cat = document.getElementById('memFilter').value;
+        const list = document.getElementById('memoryList');
+
+        const filtered = state.memories
+          .filter(m => (cat === 'all' || m.category === cat) && (!q || m.text.toLowerCase().includes(q)))
+          .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="notice">${state.lang === 'fa' ? 'حافظه‌ای با این فیلتر پیدا نشد.' : 'No memories match this filter.'}</div>`;
+          return;
+        }
+
+        const catLabels = {
+          identity: t('catIdentity'),
+          audience: t('catAudience'),
+          project: t('catProject'),
+          preference: t('catPreference'),
+          fact: t('catFact')
+        };
+
+        list.innerHTML = filtered.map(m => `
+          <div class="list-item">
+            <div class="list-item-head">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <span class="badge ${m.pinned ? 'primary' : ''}">${esc(catLabels[m.category] || m.category)}</span>
+                ${m.pinned ? `<span class="badge accent">📌 ${state.lang === 'fa' ? 'پین‌شده' : 'Pinned'}</span>` : ''}
+              </div>
+              <div class="row-actions">
+                <button class="btn sm" data-pin="${m.id}">${m.pinned ? (state.lang === 'fa' ? 'برداشتن پین' : 'Unpin') : (state.lang === 'fa' ? 'پین' : 'Pin')}</button>
+                <button class="btn sm danger" data-del-mem="${m.id}">✕</button>
+              </div>
+            </div>
+            <div dir="auto" style="font-size:0.9rem; line-height:1.5;">${esc(m.text)}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted);">${formatTime(m.createdAt)}</div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-pin]').forEach(b => {
+          b.onclick = () => {
+            const item = state.memories.find(x => x.id === b.dataset.pin);
+            if (item) { item.pinned = !item.pinned; saveState(); renderMemories(); }
+          };
+        });
+        list.querySelectorAll('[data-del-mem]').forEach(b => {
+          b.onclick = () => {
+            state.memories = state.memories.filter(x => x.id !== b.dataset.delMem);
+            saveState(); renderMemories(); renderNav();
+          };
+        });
+      }
+
+      /* 3. DAILY ACTIVITIES */
+      function renderActivities() {
+        const list = document.getElementById('activityList');
+        list.innerHTML = state.activities.map(a => `
+          <div class="list-item" style="flex-direction:row; align-items:center; justify-content:space-between;">
+            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; flex:1; min-width:0;">
+              <input type="checkbox" data-act-toggle="${a.id}" ${a.done ? 'checked' : ''} />
+              <span class="badge">${esc(a.time)}</span>
+              <span dir="auto" style="${a.done ? 'text-decoration:line-through; color:var(--text-muted);' : ''}">${esc(a.title)}</span>
+            </label>
+            <button class="btn sm danger" data-del-act="${a.id}">✕</button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-act-toggle]').forEach(cb => {
+          cb.onchange = () => {
+            const item = state.activities.find(x => x.id === cb.dataset.actToggle);
+            if (item) { item.done = cb.checked; saveState(); renderActivities(); }
+          };
+        });
+        list.querySelectorAll('[data-del-act]').forEach(b => {
+          b.onclick = () => {
+            state.activities = state.activities.filter(x => x.id !== b.dataset.delAct);
+            saveState(); renderActivities();
+          };
+        });
+
+        const logs = document.getElementById('activityLogList');
+        logs.innerHTML = state.activityLogs.length
+          ? state.activityLogs.map(l => `
+              <div class="list-item">
+                <div style="font-size:0.73rem; color:var(--text-muted);">${formatTime(l.time)}</div>
+                <div dir="auto" style="font-size:0.88rem;">${esc(l.message)}</div>
+              </div>
+            `).join('')
+          : `<div class="notice">${state.lang === 'fa' ? 'هنوز گزارشی ثبت نشده.' : 'No cycle logs yet.'}</div>`;
+      }
+
+      function runAutonomousDraftCycle() {
+        const candidate = state.ideas.find(i => i.stage === 'ready') || state.ideas[0];
+        const topic = candidate ? candidate.title : (state.lang === 'fa' ? 'فرهنگ اینترنتی و هوش مصنوعی' : 'AI Culture & Honest Creativity');
+        const notes = candidate ? candidate.notes : '';
+
+        const newDraft = {
+          id: uid(),
+          title: `[Auto-Draft] ${topic}`,
+          format: 'reel',
+          langMode: 'bilingual',
+          hook: state.lang === 'fa'
+            ? `همه درباره «${topic}» حرف می‌زنن، ولی یه نکته مهم رو جا میندازن...`
+            : `Everyone has a loud take on "${topic}"—here's the part they quietly skip.`,
+          body: `[EN] Observation: ${notes || 'People confuse speed with quality.'}\n[FA] نکته اصلی آوا: اگر قراره محتوا بسازیم، باید یه زاویه واقعی و کمی طنز داشته باشه، نه تکرار حرف‌های بقیه.\n[Takeaway] Keep it human, keep it testable.`,
+          cta: state.lang === 'fa' ? 'تو جای من بودی کدوم زاویه رو انتخاب می‌کردی؟' : 'Which angle would you actually watch to the end?',
+          critique: state.lang === 'fa' ? 'پیش‌نویس خودکار آماده بررسی مالک.' : 'Autonomous draft generated locally; awaiting owner review.',
+          status: 'pending_approval',
+          updatedAt: nowIso()
+        };
+
+        state.drafts.unshift(newDraft);
+        state.approvals.unshift({
+          id: uid(),
+          draftId: newDraft.id,
+          title: newDraft.title,
+          type: newDraft.format,
+          langMode: newDraft.langMode,
+          payload: formatDraftPackage(newDraft),
+          status: 'pending',
+          ownerNote: '',
+          createdAt: nowIso(),
+          decidedAt: null
+        });
+
+        state.activityLogs.unshift({
+          id: uid(),
+          time: nowIso(),
+          message: state.lang === 'fa'
+            ? `چرخه خودکار پیش‌نویس «${newDraft.title}» را ساخت و برای تأیید مالک به مرکز تأیید فرستاد (انتشار خودکار غیرفعال است).`
+            : `Autonomous cycle drafted "${newDraft.title}" and queued it in Approval Center (no external publishing performed).`
+        });
+
+        const nextTask = state.activities.find(a => !a.done);
+        if (nextTask) nextTask.done = true;
+
+        saveState();
+        renderActivities();
+        renderDrafts();
+        renderApprovals();
+        renderNav();
+      }
+
+      /* 4. CONTENT STUDIO */
+      function renderDrafts() {
+        const list = document.getElementById('draftList');
+        if (!state.drafts.length) {
+          list.innerHTML = `<div class="notice">${state.lang === 'fa' ? 'هنوز پیش‌نویسی نیست.' : 'No drafts yet.'}</div>`;
+          return;
+        }
+        list.innerHTML = state.drafts.map(d => `
+          <div class="list-item">
+            <div class="list-item-head">
+              <strong dir="auto" style="font-size:0.93rem;">${esc(d.title || 'Untitled')}</strong>
+              <span class="badge ${d.status === 'approved' ? 'ok' : d.status === 'pending_approval' ? 'warn' : ''}">${esc(d.status)}</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted);">${esc(d.format)} • ${esc(d.langMode)} • ${formatTime(d.updatedAt)}</div>
+            <div class="row-actions">
+              <button class="btn sm" data-edit-draft="${d.id}">${state.lang === 'fa' ? 'باز کردن' : 'Open'}</button>
+              <button class="btn sm danger" data-del-draft="${d.id}">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-edit-draft]').forEach(b => {
+          b.onclick = () => {
+            const d = state.drafts.find(x => x.id === b.dataset.editDraft);
+            if (d) loadDraftIntoEditor(d);
+          };
+        });
+        list.querySelectorAll('[data-del-draft]').forEach(b => {
+          b.onclick = () => {
+            state.drafts = state.drafts.filter(x => x.id !== b.dataset.delDraft);
+            saveState(); renderDrafts();
+          };
+        });
+      }
+
+      function loadDraftIntoEditor(d) {
+        document.getElementById('draftId').value = d.id || '';
+        document.getElementById('draftTitle').value = d.title || '';
+        document.getElementById('draftFormat').value = d.format || 'reel';
+        document.getElementById('draftLang').value = d.langMode || 'bilingual';
+        document.getElementById('draftHook').value = d.hook || '';
+        document.getElementById('draftBody').value = d.body || '';
+        document.getElementById('draftCta').value = d.cta || '';
+        document.getElementById('studioDraftStatusBadge').textContent = d.status || 'draft';
+
+        const cBox = document.getElementById('draftCritiqueBox');
+        if (d.critique) {
+          cBox.style.display = 'block';
+          cBox.textContent = `AVA Critique: ${d.critique}`;
+        } else {
+          cBox.style.display = 'none';
+        }
+      }
+
+      function readDraftFromEditor() {
+        return {
+          id: document.getElementById('draftId').value || uid(),
+          title: document.getElementById('draftTitle').value.trim() || 'Untitled Draft',
+          format: document.getElementById('draftFormat').value,
+          langMode: document.getElementById('draftLang').value,
+          hook: document.getElementById('draftHook').value.trim(),
+          body: document.getElementById('draftBody').value.trim(),
+          cta: document.getElementById('draftCta').value.trim(),
+          critique: document.getElementById('draftCritiqueBox').textContent.replace(/^AVA Critique:\s*/, ''),
+          status: 'draft',
+          updatedAt: nowIso()
+        };
+      }
+
+      function upsertDraft(draft) {
+        const idx = state.drafts.findIndex(x => x.id === draft.id);
+        if (idx >= 0) state.drafts[idx] = draft;
+        else state.drafts.unshift(draft);
+        document.getElementById('draftId').value = draft.id;
+        document.getElementById('studioDraftStatusBadge').textContent = draft.status;
+        saveState();
+        renderDrafts();
+      }
+
+      async function assistDraftWithAva() {
+        const title = document.getElementById('draftTitle').value.trim() || (state.lang === 'fa' ? 'فرهنگ دیجیتال' : 'Digital Culture');
+        const langMode = document.getElementById('draftLang').value;
+        const format = document.getElementById('draftFormat').value;
+
+        if (state.connectors.provider !== 'local') {
+          const btn = document.getElementById('generateStarterBtn');
+          btn.disabled = true;
+          try {
+            const prompt = `Write a concise ${format} script for topic "${title}" in ${langMode} mode. Format cleanly with HOOK, BODY, and CTA.`;
+            const res = await callConfiguredAI(prompt);
+            document.getElementById('draftBody').value = res.text;
+            btn.disabled = false;
+            return;
+          } catch {
+            btn.disabled = false;
+          }
+        }
+
+        const isFa = langMode === 'fa' || (langMode === 'bilingual');
+        document.getElementById('draftHook').value = langMode === 'fa'
+          ? `قبل از اینکه درباره «${title}» قضاوت کنی، این ۳ ثانیه رو گوش کن.`
+          : `Unpopular opinion on "${title}": most advice misses the actual human problem.`;
+
+        document.getElementById('draftBody').value = langMode === 'en'
+          ? `[Beat 1] Set up the cliché everyone repeats about ${title}.\n[Beat 2] Flip it with one sharp, funny real-life example.\n[Beat 3] Leave them with one practical perspective worth testing today.`
+          : isFa
+            ? `[بخش ۱ - EN] Setup: Everyone oversimplifies "${title}" into a 3-step trick.\n[بخش ۲ - فارسی] واقعیت ماجرا: اگر یک روش روی کاغذ قشنگه ولی توی زندگی واقعی خسته‌ت می‌کنه، مشکل از تو نیست—مشکل از فرموله.\n[بخش ۳] جمع‌بندی کوتاه، صمیمی و قابل بحث.`
+            : '';
+
+        document.getElementById('draftCta').value = langMode === 'fa'
+          ? 'صادقانه بگو: تجربه‌ت با این موضوع چی بوده؟'
+          : 'Honest question: hype or actually useful?';
+      }
+
+      function critiqueCurrentDraft() {
+        const d = readDraftFromEditor();
+        const notes = [];
+        if (!d.hook) notes.push(state.lang === 'fa' ? 'هوک خالیه! مخاطب ۳ ثانیه بیشتر صبر نمی‌کنه.' : 'Missing hook! Give people a reason not to scroll past in 3 seconds.');
+        else if (d.hook.length > 130) notes.push(state.lang === 'fa' ? 'هوک کمی طولانیه؛ تیزتر و کوتاه‌ترش کن.' : 'Hook is a bit long—tighten it under 120 characters.');
+
+        if (/game.?changer|secret|mind.?blown|باورنکردنی|معجزه/i.test(d.hook + ' ' + d.body)) {
+          notes.push(state.lang === 'fa' ? 'هشدار کلیشه: کلماتی مثل «معجزه/باورنکردنی» اعتماد مخاطب باهوش رو کم می‌کنه.' : 'Cliché alert: words like "game-changer" or "secret" trigger hype fatigue.');
+        }
+        if (d.body.length < 60) notes.push(state.lang === 'fa' ? 'بدنه خیلی کوتاهه؛ یک مثال واقعی یا شوخی کوتاه اضافه کن.' : 'Body feels thin—add one concrete example or dry joke.');
+        if (!d.cta) notes.push(state.lang === 'fa' ? 'یه سوال واقعی آخرش بذار تا کامنت بگیره.' : 'Add a genuine conversation question at the end.');
+
+        const result = notes.length
+          ? notes.join(' • ')
+          : (state.lang === 'fa'
+              ? 'خوبه! هوک تیزه، لحن طبیعیه و شعار توخالی نداره. آماده ارسال به مرکز تأیید!'
+              : 'Solid draft! Hook is sharp, tone sounds human, zero fluff. Ready to send to Approval Center.');
+
+        const cBox = document.getElementById('draftCritiqueBox');
+        cBox.style.display = 'block';
+        cBox.textContent = `AVA Critique: ${result}`;
+        d.critique = result;
+        upsertDraft(d);
+      }
+
+      /* 5. RESEARCH & IDEAS */
+      function renderWikiNotice() {
+        const allow = state.connectors.allowWiki;
+        document.getElementById('wikiLookupToggle').checked = allow;
+        document.getElementById('wikiNotice').textContent = allow
+          ? (state.lang === 'fa'
+              ? '🌐 جستجوی عمومی ویکی‌پدیا فعال است (رایگان، بدون API Key). اگر پیدا نشود، تحلیل محلی نمایش داده می‌شود.'
+              : '🌐 Public Wikipedia lookup enabled (free, no key). Falls back to local angle synthesis if unavailable.')
+          : (state.lang === 'fa'
+              ? '🔒 حالت آفلاین: بدون درخواست به اینترنت. برای استعلام واقعی از ویکی‌پدیا تیک زیر را بزنید.'
+              : '🔒 Offline Synthesis Mode: no external network requests. Check below to allow free Wikipedia lookups.');
+      }
+
+      async function exploreTopic() {
+        const q = document.getElementById('researchQuery').value.trim();
+        if (!q) return;
+        const out = document.getElementById('researchOutput');
+        out.style.display = 'flex';
+        out.innerHTML = `<div>${state.lang === 'fa' ? 'در حال بررسی...' : 'Exploring...'}</div>`;
+
+        let wikiSummary = '';
+        let sourceLabel = 'Local Angle Synthesis (Offline)';
+
+        if (state.connectors.allowWiki) {
+          try {
+            const langCode = containsPersian(q) ? 'fa' : 'en';
+            const apiUrl = `https://${langCode}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&origin=*`;
+            const res = await fetch(apiUrl);
+            const data = await res.json();
+            const hit = data?.query?.search?.[0];
+            if (hit) {
+              const cleanSnippet = hit.snippet.replace(/<[^>]+>/g, '');
+              wikiSummary = `${hit.title}: ${cleanSnippet}...`;
+              sourceLabel = `Wikipedia (${langCode.toUpperCase()} Public Free API)`;
+            }
+          } catch {
+            wikiSummary = '';
+          }
+        }
+
+        const angles = containsPersian(q)
+          ? [
+              `زاویه نقادانه: مردم درباره «${q}» چی رو زیادی بزرگ می‌کنن؟`,
+              `زاویه دوزبانه: چطور این مفهوم توی فرهنگ فارسی و انگلیسی فرق می‌کنه؟`,
+              `هوک طنز: اولین اشتباهی که تازه‌کارها سرِ «${q}» انجام می‌دن.`
+            ]
+          : [
+              `Critical angle: What is overhyped about "${q}" right now?`,
+              `Bilingual angle: How Persian vs. English audiences view "${q}" differently.`,
+              `Humorous hook: The rookie mistake everyone makes with "${q}".`
+            ];
+
+        out.innerHTML = `
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <strong dir="auto">${esc(q)}</strong>
+            <span class="badge accent">${esc(sourceLabel)}</span>
+          </div>
+          ${wikiSummary ? `<div dir="auto" style="font-size:0.86rem; background:var(--surface); padding:8px 10px; border-radius:8px; border:1px solid var(--border);">${esc(wikiSummary)}</div>` : ''}
+          <ul style="margin:4px 0; padding-inline-start:18px; font-size:0.87rem; line-height:1.55;">
+            ${angles.map(a => `<li dir="auto">${esc(a)}</li>`).join('')}
+          </ul>
+          <div class="row-actions">
+            <button class="btn sm primary" id="promoteResearchBtn">${state.lang === 'fa' ? '+ افزودن به ایده‌ها' : '+ Save to Ideas'}</button>
+          </div>
+        `;
+
+        document.getElementById('promoteResearchBtn').onclick = () => {
+          state.ideas.unshift({
+            id: uid(),
+            title: q,
+            notes: (wikiSummary ? wikiSummary + '\n\n' : '') + angles.join('\n'),
+            stage: 'researching',
+            source: sourceLabel,
+            createdAt: nowIso()
+          });
+          saveState();
+          renderIdeas();
+        };
+      }
+
+      function renderIdeas() {
+        const list = document.getElementById('ideaList');
+        const filtered = state.ideas.filter(i => activeIdeaStageFilter === 'all' || i.stage === activeIdeaStageFilter);
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="notice">${state.lang === 'fa' ? 'ایده‌ای در این مرحله نیست.' : 'No ideas in this stage.'}</div>`;
+          return;
+        }
+
+        const stageBadge = { spark: '', researching: 'primary', ready: 'ok' };
+        const stageLabel = { spark: t('stageSpark'), researching: t('stageResearching'), ready: t('stageReady') };
+
+        list.innerHTML = filtered.map(i => `
+          <div class="list-item">
+            <div class="list-item-head">
+              <strong dir="auto">${esc(i.title)}</strong>
+              <span class="badge ${stageBadge[i.stage] || ''}">${esc(stageLabel[i.stage] || i.stage)}</span>
+            </div>
+            <div dir="auto" style="font-size:0.87rem; color:var(--text-muted); white-space:pre-wrap;">${esc(i.notes)}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">${esc(i.source)} • ${formatTime(i.createdAt)}</div>
+            <div class="row-actions">
+              <select class="select" style="width:auto; padding:4px 8px; font-size:0.78rem;" data-idea-stage="${i.id}">
+                <option value="spark" ${i.stage === 'spark' ? 'selected' : ''}>${t('stageSpark')}</option>
+                <option value="researching" ${i.stage === 'researching' ? 'selected' : ''}>${t('stageResearching')}</option>
+                <option value="ready" ${i.stage === 'ready' ? 'selected' : ''}>${t('stageReady')}</option>
+              </select>
+              <button class="btn sm primary" data-to-studio-idea="${i.id}">🎬 ${state.lang === 'fa' ? 'تبدیل به سناریو' : 'Develop in Studio'}</button>
+              <button class="btn sm danger" data-del-idea="${i.id}">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-idea-stage]').forEach(sel => {
+          sel.onchange = () => {
+            const item = state.ideas.find(x => x.id === sel.dataset.ideaStage);
+            if (item) { item.stage = sel.value; saveState(); renderIdeas(); }
+          };
+        });
+        list.querySelectorAll('[data-to-studio-idea]').forEach(b => {
+          b.onclick = () => {
+            const item = state.ideas.find(x => x.id === b.dataset.toStudioIdea);
+            if (!item) return;
+            loadDraftIntoEditor({
+              id: '',
+              title: item.title,
+              format: 'reel',
+              langMode: containsPersian(item.title + item.notes) ? 'bilingual' : 'en',
+              hook: '',
+              body: item.notes,
+              cta: '',
+              critique: '',
+              status: 'draft'
+            });
+            switchSection('studio');
+          };
+        });
+        list.querySelectorAll('[data-del-idea]').forEach(b => {
+          b.onclick = () => {
+            state.ideas = state.ideas.filter(x => x.id !== b.dataset.delIdea);
+            saveState(); renderIdeas();
+          };
+        });
+      }
+
+      /* 6. APPROVAL CENTER */
+      function renderApprovals() {
+        const list = document.getElementById('approvalList');
+        const filtered = state.approvals.filter(a => {
+          if (activeApprovalStatus === 'revision') return a.status === 'revision' || a.status === 'rejected';
+          return a.status === activeApprovalStatus;
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = `<div class="notice">${state.lang === 'fa' ? 'موردی در این بخش وجود ندارد.' : 'No items in this queue.'}</div>`;
+          return;
+        }
+
+        list.innerHTML = filtered.map(a => `
+          <div class="card">
+            <div class="list-item-head" style="margin-bottom:8px;">
+              <div>
+                <strong dir="auto" style="font-size:1rem;">${esc(a.title)}</strong>
+                <div style="font-size:0.78rem; color:var(--text-muted);">${esc(a.type)} • ${esc(a.langMode)} • ${formatTime(a.createdAt)}</div>
+              </div>
+              <span class="badge ${a.status === 'approved' ? 'ok' : a.status === 'pending' ? 'warn' : 'danger'}">
+                ${a.status === 'approved'
+                  ? (state.lang === 'fa' ? 'تأییدشده (آماده خروجی دستی)' : 'Approved (Manual Export Ready)')
+                  : esc(a.status)}
+              </span>
+            </div>
+
+            <pre dir="auto" style="margin:0 0 12px; padding:12px; border-radius:10px; background:var(--bg); border:1px solid var(--border); white-space:pre-wrap; font-family:inherit; font-size:0.86rem; line-height:1.55;">${esc(a.payload)}</pre>
+
+            ${a.ownerNote ? `<div class="notice" style="margin-bottom:10px;"><strong>${state.lang === 'fa' ? 'یادداشت مالک:' : 'Owner Note:'}</strong> ${esc(a.ownerNote)}</div>` : ''}
+
+            <div class="row-actions">
+              ${a.status === 'pending' ? `
+                <button class="btn ok sm" data-app-ok="${a.id}">✓ ${state.lang === 'fa' ? 'تأیید مالک' : 'Approve'}</button>
+                <button class="btn sm" data-app-rev="${a.id}">↺ ${state.lang === 'fa' ? 'بازبینی' : 'Request Revision'}</button>
+                <button class="btn danger sm" data-app-rej="${a.id}">✕ ${state.lang === 'fa' ? 'رد کردن' : 'Reject'}</button>
+              ` : ''}
+              <button class="btn sm" data-app-copy="${a.id}">📋 ${state.lang === 'fa' ? 'کپی متن' : 'Copy Text'}</button>
+              <button class="btn sm" data-app-dl="${a.id}">⬇ .txt</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-app-ok]').forEach(b => {
+          b.onclick = () => decideApproval(b.dataset.appOk, 'approved');
+        });
+        list.querySelectorAll('[data-app-rev]').forEach(b => {
+          b.onclick = () => {
+            const note = prompt(state.lang === 'fa' ? 'یادداشت اصلاحی برای آوا:' : 'Revision note for Ava:');
+            if (note !== null) decideApproval(b.dataset.appRev, 'revision', note);
+          };
+        });
+        list.querySelectorAll('[data-app-rej]').forEach(b => {
+          b.onclick = () => decideApproval(b.dataset.appRej, 'rejected');
+        });
+        list.querySelectorAll('[data-app-copy]').forEach(b => {
+          b.onclick = async () => {
+            const item = state.approvals.find(x => x.id === b.dataset.appCopy);
+            if (!item) return;
+            await navigator.clipboard.writeText(item.payload);
+            b.textContent = '✓ Copied';
+            setTimeout(() => renderApprovals(), 1200);
+          };
+        });
+        list.querySelectorAll('[data-app-dl]').forEach(b => {
+          b.onclick = () => {
+            const item = state.approvals.find(x => x.id === b.dataset.appDl);
+            if (!item) return;
+            const blob = new Blob([item.payload], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${item.title.replace(/[^a-z0-9\u0600-\u06FF]+/gi, '_').slice(0, 40)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+          };
+        });
+      }
+
+      function decideApproval(id, newStatus, ownerNote = '') {
+        const item = state.approvals.find(x => x.id === id);
+        if (!item) return;
+        item.status = newStatus;
+        item.ownerNote = ownerNote;
+        item.decidedAt = nowIso();
+
+        const draft = state.drafts.find(d => d.id === item.draftId);
+        if (draft) {
+          draft.status = newStatus;
+          if (ownerNote) draft.critique = `Owner revision: ${ownerNote}`;
+        }
+
+        state.activityLogs.unshift({
+          id: uid(),
+          time: nowIso(),
+          message: `Approval decision for "${item.title}": ${newStatus.toUpperCase()}.`
+        });
+
+        saveState();
+        renderApprovals();
+        renderDrafts();
+        renderActivities();
+        renderNav();
+      }
+
+      /* SETTINGS MODAL */
+      function openSettings() {
+        const c = state.connectors;
+        document.getElementById('cfgProvider').value = c.provider;
+        document.getElementById('cfgEndpoint').value = c.endpoint || '';
+        document.getElementById('cfgModel').value = c.model || '';
+        document.getElementById('cfgApiKey').value = c.apiKey || '';
+        document.getElementById('settingsFeedback').textContent = '';
+        toggleProviderFields();
+        document.getElementById('settingsModal').classList.add('open');
+      }
+
+      function toggleProviderFields() {
+        const p = document.getElementById('cfgProvider').value;
+        const wrap = document.getElementById('externalProviderFields');
+        const keyWrap = document.getElementById('apiKeyField');
+        wrap.style.display = p === 'local' ? 'none' : 'block';
+        keyWrap.style.display = p === 'ollama' ? 'none' : 'block';
+        if (p === 'ollama' && !document.getElementById('cfgEndpoint').value) {
+          document.getElementById('cfgEndpoint').value = 'http://localhost:11434/api/chat';
+        }
+        if (p === 'gemini' && !document.getElementById('cfgModel').value) {
+          document.getElementById('cfgModel').value = 'gemini-2.0-flash';
+        }
+      }
+
+      /* EVENT WIRING */
+      function initEvents() {
+        document.getElementById('langToggleBtn').onclick = () => {
+          state.lang = state.lang === 'en' ? 'fa' : 'en';
+          saveState();
+          applyI18nAndTheme();
+          renderChat();
+          renderMemories();
+          renderActivities();
+          renderDrafts();
+          renderIdeas();
+          renderApprovals();
+          renderWikiNotice();
+        };
+
+        document.getElementById('themeToggleBtn').onclick = () => {
+          state.theme = state.theme === 'light' ? 'dark' : 'light';
+          saveState();
+          applyI18nAndTheme();
+        };
+
+        document.getElementById('sendChatBtn').onclick = handleSendChat;
+        document.getElementById('chatInput').addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendChat();
+          }
+        });
+        document.getElementById('clearChatBtn').onclick = () => {
+          state.chat = [defaultState().chat[0]];
+          saveState();
+          renderChat();
+        };
+
+        document.getElementById('addMemoryBtn').onclick = () => {
+          const text = document.getElementById('memText').value.trim();
+          if (!text) return;
+          state.memories.unshift({
+            id: uid(),
+            category: document.getElementById('memCategory').value,
+            text,
+            pinned: document.getElementById('memPinned').checked,
+            createdAt: nowIso()
+          });
+          document.getElementById('memText').value = '';
+          saveState();
+          renderMemories();
+          renderNav();
+        };
+
+        document.getElementById('memSearch').oninput = renderMemories;
+        document.getElementById('memFilter').onchange = renderMemories;
+
+        document.getElementById('exportDataBtn').onclick = () => {
+          const safeCopy = JSON.parse(JSON.stringify(state));
+          if (safeCopy.connectors) safeCopy.connectors.apiKey = '';
+          const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `ava-ai-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+
+        document.getElementById('importDataInput').onchange = e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const imported = JSON.parse(String(reader.result));
+              state = { ...defaultState(), ...imported };
+              saveState();
+              bootRender();
+            } catch {
+              alert('Invalid JSON backup file.');
+            }
+          };
+          reader.readAsText(file);
+        };
+
+        document.getElementById('addActivityBtn').onclick = () => {
+          const title = document.getElementById('newActivityTitle').value.trim();
+          const time = document.getElementById('newActivityTime').value.trim() || '12:00';
+          if (!title) return;
+          state.activities.push({ id: uid(), time, title, done: false });
+          document.getElementById('newActivityTitle').value = '';
+          saveState();
+          renderActivities();
+        };
+
+        document.getElementById('runAutonomousStepBtn').onclick = runAutonomousDraftCycle;
+        document.getElementById('clearLogsBtn').onclick = () => {
+          state.activityLogs = [];
+          saveState();
+          renderActivities();
+        };
+
+        document.getElementById('newDraftBtn').onclick = () => {
+          loadDraftIntoEditor({ id: '', title: '', format: 'reel', langMode: 'bilingual', hook: '', body: '', cta: '', critique: '', status: 'draft' });
+        };
+        document.getElementById('saveDraftBtn').onclick = () => upsertDraft(readDraftFromEditor());
+        document.getElementById('generateStarterBtn').onclick = assistDraftWithAva;
+        document.getElementById('critiqueDraftBtn').onclick = critiqueCurrentDraft;
+        document.getElementById('submitApprovalBtn').onclick = () => {
+          const d = readDraftFromEditor();
+          d.status = 'pending_approval';
+          upsertDraft(d);
+          state.approvals.unshift({
+            id: uid(),
+            draftId: d.id,
+            title: d.title,
+            type: d.format,
+            langMode: d.langMode,
+            payload: formatDraftPackage(d),
+            status: 'pending',
+            ownerNote: '',
+            createdAt: nowIso(),
+            decidedAt: null
+          });
+          saveState();
+          renderApprovals();
+          renderNav();
+          switchSection('approval');
+        };
+
+        document.getElementById('wikiLookupToggle').onchange = e => {
+          state.connectors.allowWiki = e.target.checked;
+          saveState();
+          renderWikiNotice();
+        };
+        document.getElementById('exploreTopicBtn').onclick = exploreTopic;
+
+        document.getElementById('addIdeaBtn').onclick = () => {
+          const title = document.getElementById('ideaTitle').value.trim();
+          if (!title) return;
+          state.ideas.unshift({
+            id: uid(),
+            title,
+            notes: document.getElementById('ideaNotes').value.trim(),
+            stage: document.getElementById('ideaStage').value,
+            source: 'Owner / Studio',
+            createdAt: nowIso()
+          });
+          document.getElementById('ideaTitle').value = '';
+          document.getElementById('ideaNotes').value = '';
+          saveState();
+          renderIdeas();
+        };
+
+        document.querySelectorAll('#sec-research .tab-btn').forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll('#sec-research .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeIdeaStageFilter = btn.dataset.stage;
+            renderIdeas();
+          };
+        });
+
+        document.querySelectorAll('#approvalTabs .tab-btn').forEach(btn => {
+          btn.onclick = () => {
+            document.querySelectorAll('#approvalTabs .tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeApprovalStatus = btn.dataset.status;
+            renderApprovals();
+          };
+        });
+
+        document.getElementById('openSettingsBtn').onclick = openSettings;
+        document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').classList.remove('open');
+        document.getElementById('cfgProvider').onchange = toggleProviderFields;
+
+        document.getElementById('saveSettingsBtn').onclick = () => {
+          state.connectors.provider = document.getElementById('cfgProvider').value;
+          state.connectors.endpoint = document.getElementById('cfgEndpoint').value.trim();
+          state.connectors.model = document.getElementById('cfgModel').value.trim();
+          state.connectors.apiKey = document.getElementById('cfgApiKey').value.trim();
+          saveState();
+          renderConnectionStatus();
+          document.getElementById('settingsModal').classList.remove('open');
+        };
+
+        document.getElementById('testConnBtn').onclick = async () => {
+          const fb = document.getElementById('settingsFeedback');
+          const prev = { ...state.connectors };
+          state.connectors.provider = document.getElementById('cfgProvider').value;
+          state.connectors.endpoint = document.getElementById('cfgEndpoint').value.trim();
+          state.connectors.model = document.getElementById('cfgModel').value.trim();
+          state.connectors.apiKey = document.getElementById('cfgApiKey').value.trim();
+          fb.textContent = 'Testing...';
+          try {
+            const res = await callConfiguredAI('Say "ready" in 5 words.');
+            fb.style.color = 'var(--ok)';
+            fb.textContent = `✓ Success (${res.engine}): ${res.text.slice(0, 80)}`;
+          } catch (err) {
+            fb.style.color = 'var(--danger)';
+            fb.textContent = `✕ Connection failed: ${err.message}`;
+            state.connectors = prev;
+          }
+        };
+
+        document.getElementById('resetAllBtn').onclick = () => {
+          if (!confirm(state.lang === 'fa' ? 'همه داده‌های نمونه بازنشانی شوند؟' : 'Reset all prototype data to defaults?')) return;
+          state = defaultState();
+          seedInitialApproval(state);
+          saveState();
+          document.getElementById('settingsModal').classList.remove('open');
+          bootRender();
+        };
+      }
+
+      function bootRender() {
+        applyI18nAndTheme();
+        switchSection(state.activeSection || 'chat');
+        renderChat();
+        renderMemories();
+        renderActivities();
+        renderDrafts();
+        if (state.drafts[0]) loadDraftIntoEditor(state.drafts[0]);
+        renderWikiNotice();
+        renderIdeas();
+        renderApprovals();
+        updateBadgesAndKpis();
+      }
+
+      initEvents();
+      bootRender();
+    })();
+  </script>
+</body>
+</html>
